@@ -59,6 +59,14 @@ async def update_task(task_id: int, update: TaskUpdate):
             return task
     raise HTTPException(status_code=404, detail="Task not found")
 
+@app.delete("/tasks/{task_id}",status_code=204)
+async def delete_task(task_id: int):
+    for task in task_list:
+        if task.task_id == task_id:
+            task_list.remove(task)
+            return
+    raise HTTPException(status_code=404, detail="Task not found")
+
 @app.get("/health")
 async def health_check():
     return {"status": "ok"}
