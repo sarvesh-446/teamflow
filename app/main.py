@@ -23,6 +23,14 @@ class TaskUpdate(BaseModel):
 
 task_list: list[Task] = []
 
+def find_task(task_id) -> Task:
+    for task in task_list:
+        if task.task_id == task_id:
+            return task
+    
+    raise HTTPException(status_code=404, detail="Task not found")
+
+
 @app.post("/tasks",status_code=201,response_model=Task)
 async def create_task(task: TaskCreate):
     task_id = next(id_generator)
@@ -36,10 +44,8 @@ async def get_all_tasks():
 
 @app.get("/tasks/{task_id}",response_model=Task)
 async def get_task(task_id : int):
-    for task in task_list:
-        if task.task_id == task_id:
-            return task
-    raise HTTPException(status_code=404, detail="Task not found")
+    task = find_task(task_id)
+    return task
 
 
 @app.patch("/tasks/{task_id}", response_model=Task)
@@ -50,22 +56,17 @@ async def update_task(task_id: int, update: TaskUpdate):
         raise HTTPException(status_code=422, detail="Title cant be Null")
     if ("status" in updated_fields and updated_fields["status"] is None):
         raise HTTPException(status_code=422, detail="status cant be Null")
-    for task in task_list:
-        if task.task_id == task_id:
+    task = find_task(task_id)
             
-            for attr, val in updated_fields.items():
-                setattr(task,attr,val)
+    for attr, val in updated_fields.items():
+        setattr(task,attr,val)
 
-            return task
-    raise HTTPException(status_code=404, detail="Task not found")
+    return task
 
 @app.delete("/tasks/{task_id}",status_code=204)
 async def delete_task(task_id: int):
-    for task in task_list:
-        if task.task_id == task_id:
-            task_list.remove(task)
-            return
-    raise HTTPException(status_code=404, detail="Task not found")
+    task = find_task(task_id)
+    task_list.remove(task)
 
 @app.get("/health")
 async def health_check():
